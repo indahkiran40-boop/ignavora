@@ -2,8 +2,12 @@ const { Pool } = require("pg");
 const { ensureInitialAdmin } = require("../services/adminBootstrap");
 
 function buildDbConfig(env = process.env) {
+  const schema = env.DB_SCHEMA;
+  if (schema && schema !== "ignavora_staging") throw new Error("Unsupported DB_SCHEMA");
+  if (env.APP_ENV === "staging" && schema !== "ignavora_staging") throw new Error("Staging requires isolated DB_SCHEMA");
   return {
     connectionString: env.DATABASE_URL,
+    ...(schema ? { options: "-c search_path=ignavora_staging" } : {}),
   };
 }
 
@@ -16,6 +20,10 @@ async function initializeDatabase() {
   }
 
   pool = new Pool({ ...config, max: 10 });
+  if (process.env.DB_SCHEMA) {
+    const { rows } = await pool.query("SELECT current_schema() AS schema");
+    if (rows[0].schema !== "ignavora_staging") throw new Error("Staging schema missing or inaccessible");
+  }
 
   await pool.query(`CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
