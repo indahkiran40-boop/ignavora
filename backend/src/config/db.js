@@ -1,4 +1,5 @@
 const { Pool } = require("pg");
+const { ensureInitialAdmin } = require("../services/adminBootstrap");
 
 function buildDbConfig(env = process.env) {
   return {
@@ -84,6 +85,10 @@ async function initializeDatabase() {
        ('lombok-indonesia','Lombok','Indonesia','Pulau dengan pantai, bukit, dan tiga gunung besar.','Lombok cocok untuk wisata pantai, trekking, dan eksplorasi desa sekitar Gili serta Mandalika.','https://images.unsplash.com/photo-1507525428034-b723cf961d3e',TRUE)
      ON CONFLICT (slug) DO NOTHING`
   );
+
+  if (await ensureInitialAdmin(pool)) {
+    console.log("Initial admin account is ready.");
+  }
 }
 
 function getPool() {

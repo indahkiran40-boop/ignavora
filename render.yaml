@@ -21,6 +21,12 @@ services:
         generateValue: true
       - key: GEMINI_API_KEY
         sync: false
+      - key: INITIAL_ADMIN_NAME
+        sync: false
+      - key: INITIAL_ADMIN_EMAIL
+        sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
       - key: CORS_ORIGIN
         value: https://ignavora-frontend.onrender.com
 

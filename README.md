@@ -33,9 +33,11 @@ create a Blueprint from this GitHub repository and select the `main` branch. Ren
 build the two services from their respective folders.
 
 The deployment uses Render Postgres, provisioned automatically by the Blueprint and
-connected to the backend over Render's private network. The only required secret to enter
-when creating the Blueprint is `GEMINI_API_KEY`; Render generates the JWT secret and
-provides the database connection string. Never commit secrets to GitHub.
+connected to the backend over Render's private network. Render generates the JWT secret
+and provides the database connection string. Enter `GEMINI_API_KEY` and the initial admin
+name, email, and password in Render's environment prompt. Use a unique password of at
+least 12 characters. The backend hashes it before saving the account. Never commit these
+secrets to GitHub or send them in chat.
 
 The blueprint sets the frontend/API URLs to `ignavora-frontend.onrender.com` and
 `ignavora-backend.onrender.com`. If Render assigns different service URLs, update
