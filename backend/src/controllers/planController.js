@@ -6,7 +6,7 @@ async function createPlan(req, res) {
   const destination = String(req.body.destination || "").trim();
   const durationDays = Number(req.body.durationDays);
   const travelers = Number(req.body.travelers ?? 1);
-  if (destination.length > 200 || !Number.isInteger(travelers) || travelers < 1 || travelers > 20 || [req.body.budget, req.body.travelStyle].some(v => v != null && (typeof v !== "string" || v.length > 100))) {
+  if (destination.length > 150 || (req.body.startDate && (typeof req.body.startDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(req.body.startDate))) || !Number.isInteger(travelers) || travelers < 1 || travelers > 20 || [req.body.budget, req.body.travelStyle].some(v => v != null && (typeof v !== "string" || v.length > 100))) {
     return res.status(400).json({ error: "Parameter perjalanan tidak valid" });
   }
   if (!destination || !Number.isInteger(durationDays) || durationDays < 1 || durationDays > 30) {
@@ -54,6 +54,7 @@ async function createPlan(req, res) {
 }
 
 async function getItinerary(req, res) {
+  if (!/^[1-9]\d{0,9}$/.test(req.params.id) || Number(req.params.id) > 2147483647) return res.status(400).json({ error: "ID tidak valid" });
   const pool = getPool();
   const result = await pool.query("SELECT * FROM itineraries WHERE id = $1 AND user_id = $2", [req.params.id, req.user.id]);
   if (!result.rows.length) return res.status(404).json({ error: "Itinerary tidak ditemukan" });
