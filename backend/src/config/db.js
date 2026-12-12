@@ -1,25 +1,33 @@
 const mysql = require("mysql2/promise");
 
-const dbConfig = {
-  host: process.env.DB_HOST || "localhost",
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER || "root",
-  password: process.env.DB_PASSWORD || "",
-};
+function buildDbConfig(env = process.env) {
+  return {
+    host: env.DB_HOST || "localhost",
+    port: Number(env.DB_PORT || 3306),
+    user: env.DB_USER || "root",
+    password: env.DB_PASSWORD || "",
+    ssl: env.DB_SSL === "true" ? {} : undefined,
+  };
+}
 
 let pool;
 
 async function initializeDatabase() {
-  const bootstrap = await mysql.createConnection(dbConfig);
-  await bootstrap.query(
-    "CREATE DATABASE IF NOT EXISTS ?? CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci",
-    [process.env.DB_NAME || "ignavora_db"]
-  );
-  await bootstrap.end();
+  const dbConfig = buildDbConfig();
+  const database = process.env.DB_NAME || "ignavora_db";
+
+  if (process.env.DB_CREATE_DATABASE !== "false") {
+    const bootstrap = await mysql.createConnection(dbConfig);
+    await bootstrap.query(
+      "CREATE DATABASE IF NOT EXISTS ?? CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci",
+      [database]
+    );
+    await bootstrap.end();
+  }
 
   pool = mysql.createPool({
     ...dbConfig,
-    database: process.env.DB_NAME || "ignavora_db",
+    database,
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
@@ -106,4 +114,4 @@ function getPool() {
   return pool;
 }
 
-module.exports = { initializeDatabase, getPool };
+module.exports = { buildDbConfig, initializeDatabase, getPool };
