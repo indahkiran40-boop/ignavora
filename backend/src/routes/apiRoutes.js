@@ -8,14 +8,14 @@ const { logAndResolveRedirect } = require("../services/affiliateService");
 
 const router = express.Router();
 
-router.post("/plan", aiLimiter, async (req, res, next) => {
+router.post("/plan", aiLimiter, auth(undefined, true), async (req, res, next) => {
   try {
     await planController.createPlan(req, res);
   } catch (error) {
     next(error);
   }
 });
-router.get("/itineraries/:id", (req, res, next) => planController.getItinerary(req, res).catch(next));
+router.get("/itineraries/:id", auth(), (req, res, next) => planController.getItinerary(req, res).catch(next));
 router.get("/redirect", (req, res, next) => logAndResolveRedirect(req, res).catch(next));
 router.post("/auth/register", (req, res, next) => authController.register(req, res).catch(next));
 router.post("/auth/login", (req, res, next) => authController.login(req, res).catch(next));
