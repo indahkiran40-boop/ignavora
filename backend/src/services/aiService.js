@@ -55,7 +55,7 @@ const responseSchema = {
 function createAiModel(apiKey, GoogleGenerativeAIClass = GoogleGenerativeAI) {
   const genAI = new GoogleGenerativeAIClass(apiKey);
   return genAI.getGenerativeModel({
-    model: "gemini-3.5-flash-lite",
+    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
     generationConfig: {
       responseMimeType: "application/json",
       responseSchema,
