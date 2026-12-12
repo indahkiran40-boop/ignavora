@@ -7,6 +7,10 @@ function buildPartnerUrl(template, keyword, affiliateId) {
     .replaceAll("{AFF_ID}", encodeURIComponent(affiliateId || ""));
 }
 
+function sign(params) {
+  return crypto.createHmac("sha256", process.env.JWT_SECRET).update(JSON.stringify(["affiliate-v1", ...["partnerId", "itineraryId", "dest", "url"].map(k => params.get(k))])).digest("hex");
+}
+
 function trackingUrl(partnerId, itineraryId, destination, targetUrl) {
   const params = new URLSearchParams({
     partnerId: String(partnerId),
@@ -14,6 +18,7 @@ function trackingUrl(partnerId, itineraryId, destination, targetUrl) {
     dest: destination || "",
     url: targetUrl,
   });
+  params.set("sig", sign(params));
   return `/api/redirect?${params.toString()}`;
 }
 
@@ -65,6 +70,13 @@ async function logAndResolveRedirect(req, res) {
   const targetUrl = req.query.url;
   if (!partnerId || !targetUrl) return res.status(400).json({ error: "Parameter redirect tidak lengkap" });
 
+  const keys = ["partnerId", "itineraryId", "dest", "url", "sig"];
+  if (keys.some(k => typeof req.query[k] !== "string") || !/^[a-f0-9]{64}$/.test(req.query.sig)) return res.status(400).json({ error: "Redirect tidak valid" });
+  const params = new URLSearchParams(keys.map(k => [k, req.query[k]]));
+  if (!crypto.timingSafeEqual(Buffer.from(sign(params), "hex"), Buffer.from(req.query.sig, "hex"))) return res.status(403).json({ error: "Redirect tidak valid" });
+  let target;
+  try { target = new URL(targetUrl); } catch { return res.status(400).json({ error: "URL tidak valid" }); }
+  if (target.protocol !== "https:" || target.username || target.password) return res.status(400).json({ error: "URL tidak valid" });
   const pool = getPool();
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const ip = forwarded || req.socket.remoteAddress || "";
