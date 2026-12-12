@@ -13,7 +13,7 @@ npm install
 npm start
 ```
 
-Configure MySQL and `GEMINI_API_KEY` in `backend/.env`.
+Configure PostgreSQL and `GEMINI_API_KEY` in `backend/.env`.
 
 ### Frontend
 
@@ -32,18 +32,17 @@ The repository includes `render.yaml` for the frontend and API web services. In 
 create a Blueprint from this GitHub repository and select the `main` branch. Render will
 build the two services from their respective folders.
 
-The project blueprint uses MySQL. Render provides managed Postgres rather than managed
-MySQL, so create a MySQL database with a provider that permits TLS connections from Render.
-When Render prompts for the backend's unsynced environment variables, enter the database
-host, username, password, and database name, plus `GEMINI_API_KEY`. Keep these values in
-Render's environment settings; never commit them. The database must already exist and
-the database user must be allowed to create and modify tables. The Render configuration
-uses TLS and skips `CREATE DATABASE` for this managed database.
+The deployment uses Render Postgres, provisioned automatically by the Blueprint and
+connected to the backend over Render's private network. The only required secret to enter
+when creating the Blueprint is `GEMINI_API_KEY`; Render generates the JWT secret and
+provides the database connection string. Never commit secrets to GitHub.
 
 The blueprint sets the frontend/API URLs to `ignavora-frontend.onrender.com` and
 `ignavora-backend.onrender.com`. If Render assigns different service URLs, update
 `CORS_ORIGIN` on the API and `NEXT_PUBLIC_API_URL` on the frontend to match, then redeploy.
-The Free web services may sleep when idle, so the first request can take longer.
+The Free web services may sleep when idle, so the first request can take longer. Render's
+Free Postgres is for evaluation and expires after its current free-term limit; upgrade the
+database plan before using it for persistent production data.
 
 ## Verification
 

@@ -20,10 +20,11 @@ async function createPlan(req, res) {
     language: req.body.language,
   });
 
-  const [result] = await pool.query(
+  const result = await pool.query(
     `INSERT INTO itineraries
       (user_id,destination,start_date,duration_days,travelers,budget,travel_style,ai_response_json)
-     VALUES (?,?,?,?,?,?,?,?)`,
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+     RETURNING id`,
     [
       req.user?.id || null,
       destination,
@@ -37,35 +38,33 @@ async function createPlan(req, res) {
   );
 
   const enriched = await injectAffiliateLinks(raw, {
-    itineraryId: result.insertId,
+    itineraryId: result.rows[0].id,
     destination,
   });
-  await pool.query("UPDATE itineraries SET ai_response_json = ? WHERE id = ?", [
+  await pool.query("UPDATE itineraries SET ai_response_json = $1 WHERE id = $2", [
     JSON.stringify(enriched),
-    result.insertId,
+    result.rows[0].id,
   ]);
 
-  return res.status(201).json({ id: result.insertId, ...enriched });
+  return res.status(201).json({ id: result.rows[0].id, ...enriched });
 }
 
 async function getItinerary(req, res) {
   const pool = getPool();
-  const [rows] = await pool.query("SELECT * FROM itineraries WHERE id = ?", [req.params.id]);
-  if (!rows.length) return res.status(404).json({ error: "Itinerary tidak ditemukan" });
-  const row = rows[0];
-  const ai = typeof row.ai_response_json === "string"
-    ? JSON.parse(row.ai_response_json)
-    : row.ai_response_json;
+  const result = await pool.query("SELECT * FROM itineraries WHERE id = $1", [req.params.id]);
+  if (!result.rows.length) return res.status(404).json({ error: "Itinerary tidak ditemukan" });
+  const row = result.rows[0];
+  const ai = row.ai_response_json;
   return res.json({ id: row.id, ...ai });
 }
 
 async function getUserTrips(req, res) {
   const pool = getPool();
-  const [rows] = await pool.query(
-    "SELECT id,destination,start_date,duration_days,travelers,budget,travel_style,ai_response_json,created_at FROM itineraries WHERE user_id = ? ORDER BY created_at DESC",
+  const result = await pool.query(
+    "SELECT id,destination,start_date,duration_days,travelers,budget,travel_style,ai_response_json,created_at FROM itineraries WHERE user_id = $1 ORDER BY created_at DESC",
     [req.user.id]
   );
-  return res.json(rows);
+  return res.json(result.rows);
 }
 
 module.exports = { createPlan, getItinerary, getUserTrips };

@@ -3,24 +3,19 @@ const assert = require("node:assert/strict");
 
 const { buildDbConfig } = require("../src/config/db");
 
-test("buildDbConfig enables TLS when DB_SSL is true", () => {
+test("buildDbConfig uses the provisioned PostgreSQL connection string", () => {
   const config = buildDbConfig({
-    DB_HOST: "mysql.example.net",
-    DB_PORT: "3307",
-    DB_USER: "ignavora",
-    DB_PASSWORD: "secret",
-    DB_SSL: "true",
+    DATABASE_URL: "postgres://ignavora:secret@db.example.net/ignavora",
   });
 
-  assert.equal(config.host, "mysql.example.net");
-  assert.equal(config.port, 3307);
-  assert.deepEqual(config.ssl, {});
+  assert.equal(config.connectionString, "postgres://ignavora:secret@db.example.net/ignavora");
+  assert.equal(config.ssl, undefined);
 });
 
-test("buildDbConfig leaves TLS disabled for local connections by default", () => {
-  const config = buildDbConfig({});
+test("buildDbConfig uses a PostgreSQL connection string without forcing TLS", () => {
+  const config = buildDbConfig({
+    DATABASE_URL: "postgres://ignavora:secret@db.example.net/ignavora",
+  });
 
-  assert.equal(config.host, "localhost");
-  assert.equal(config.port, 3306);
   assert.equal(config.ssl, undefined);
 });

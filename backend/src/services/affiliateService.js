@@ -19,7 +19,7 @@ function trackingUrl(partnerId, itineraryId, destination, targetUrl) {
 
 async function injectAffiliateLinks(itinerary, meta) {
   const pool = getPool();
-  const [partners] = await pool.query(
+  const { rows: partners } = await pool.query(
     "SELECT id,name,category,base_url_template,affiliate_id FROM affiliate_partners WHERE is_active = TRUE"
   );
   const partnerFor = (category) => partners.find((partner) => partner.category === category);
@@ -71,7 +71,7 @@ async function logAndResolveRedirect(req, res) {
   const ipHash = ip ? crypto.createHash("sha256").update(ip).digest("hex") : null;
 
   await pool.query(
-    "INSERT INTO referral_clicks (partner_id,itinerary_id,destination,clicked_url,user_ip_hash) VALUES (?,?,?,?,?)",
+    "INSERT INTO referral_clicks (partner_id,itinerary_id,destination,clicked_url,user_ip_hash) VALUES ($1,$2,$3,$4,$5)",
     [partnerId, itineraryId, req.query.dest || null, targetUrl, ipHash]
   );
   return res.redirect(302, targetUrl);
