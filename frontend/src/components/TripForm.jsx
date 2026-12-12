@@ -18,7 +18,8 @@ export default function TripForm({ compact=false }) {
   async function submit(event) {
     event.preventDefault(); setLoading(true); setError(""); setResult(null);
     try {
-      const response=await fetch(`${API_URL}/api/plan`,{method:"POST",headers:{ "Content-Type":"application/json" },body:JSON.stringify(form)});
+      const token = localStorage.getItem("ignavora_token");
+      const response=await fetch(`${API_URL}/api/plan`,{method:"POST",headers:{ "Content-Type":"application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },body:JSON.stringify(form)});
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||"Rencana perjalanan gagal dibuat");
       setResult(data);
