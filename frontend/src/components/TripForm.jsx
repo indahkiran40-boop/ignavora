@@ -23,7 +23,7 @@ export default function TripForm({ compact=false }) {
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||"Rencana perjalanan gagal dibuat");
       setResult(data);
-    } catch(requestError) { setError(requestError.message); }
+    } catch(requestError) { setError(requestError instanceof TypeError ? "Layanan itinerary belum dapat dihubungi. Silakan coba lagi nanti." : requestError.message); }
     finally { setLoading(false); }
   }
   return (
