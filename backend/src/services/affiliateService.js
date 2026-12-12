@@ -27,7 +27,7 @@ async function injectAffiliateLinks(itinerary, meta) {
   const { rows: partners } = await pool.query(
     "SELECT id,name,category,base_url_template,affiliate_id FROM affiliate_partners WHERE is_active = TRUE"
   );
-  const partnerFor = (category) => partners.find((partner) => partner.category === category);
+  const partnerFor = (category) => partners.find((partner) => partner.category === category && partner.affiliate_id && !partner.affiliate_id.startsWith("PLACEHOLDER_"));
 
   const hotelPartner = partnerFor("hotel");
   const activityPartner = partnerFor("activity");
