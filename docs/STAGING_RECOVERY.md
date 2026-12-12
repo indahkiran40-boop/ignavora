@@ -19,3 +19,6 @@ Clone the branch, install dependencies with npm ci in backend and frontend, run 
 
 ## Known status
 CI run 11 succeeded for 8d535d6. Later commits da1a7d2 (frontend error message) and 1d6d1d8 (OpenRouter integration) require verification and deployment. Frontend preview exists; end-to-end itinerary generation is not verified. No database backup or secret rotation has been performed.
+
+## 2026-12-13 staging update
+Owner authorized disposable isolated staging storage; do not connect staging to the existing production database. Prefer ephemeral SQLite or a bounded temporary adapter, explicitly gated to staging. PostgreSQL migration remains a release requirement. Frontend commit d8c22fb adds country-filtered city suggestions, manual entry and explicitly labeled non-AI browser demo. CI #19 passed (https://github.com/indahkiran40-boop/ignavora/actions/runs/49016957159). Render frontend deploy dep-dceqs4bl550s73eu0dgg was triggered for that exact commit; live status and browser smoke test remain pending. Local demo stores only the latest itinerary; it is not account persistence or verified travel inventory. Backend staging and new AI credentials remain pending. Never use previously disclosed secrets.
