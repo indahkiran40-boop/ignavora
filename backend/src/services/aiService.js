@@ -52,19 +52,23 @@ const responseSchema = {
   required: ["trip_title", "destination_summary", "estimated_total_cost", "currency", "daily_itinerary", "hotel_recommendations", "disclaimer"],
 };
 
-async function generateItinerary(input) {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY belum dikonfigurasi");
-  }
-
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.5-flash",
+function createAiModel(apiKey, GoogleGenerativeAIClass = GoogleGenerativeAI) {
+  const genAI = new GoogleGenerativeAIClass(apiKey);
+  return genAI.getGenerativeModel({
+    model: "gemini-3.5-flash-lite",
     generationConfig: {
       responseMimeType: "application/json",
       responseSchema,
     },
   });
+}
+
+async function generateItinerary(input) {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY belum dikonfigurasi");
+  }
+
+  const model = createAiModel(process.env.GEMINI_API_KEY);
 
   const language = input.language === "en" ? "English" : "Bahasa Indonesia";
   const prompt = `Create a realistic travel itinerary in ${language}.
@@ -80,4 +84,4 @@ Use practical local recommendations and specific affiliate search keywords.`;
   return JSON.parse(result.response.text());
 }
 
-module.exports = { generateItinerary };
+module.exports = { createAiModel, generateItinerary };

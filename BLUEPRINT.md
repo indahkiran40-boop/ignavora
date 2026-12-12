@@ -7,7 +7,7 @@ IGNAVORA is an AI-powered travel planner and outbound affiliate aggregator.
 - Frontend: Next.js App Router and Tailwind CSS
 - Backend: Node.js and Express
 - Database: PostgreSQL with `pg` connection pooling (Render-managed)
-- AI: Google Gemini `gemini-2.5-flash`
+- AI: Google Gemini `gemini-3.5-flash-lite`
 - Authentication: JWT and bcryptjs
 - Affiliate tracking: internal redirect endpoint and SHA-256 IP hashing
 
