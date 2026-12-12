@@ -64,11 +64,6 @@ function createAiModel(apiKey, GoogleGenerativeAIClass = GoogleGenerativeAI) {
 }
 
 async function generateItinerary(input) {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY belum dikonfigurasi");
-  }
-
-  const model = createAiModel(process.env.GEMINI_API_KEY);
 
   const language = input.language === "en" ? "English" : "Bahasa Indonesia";
   const prompt = `Create a realistic travel itinerary in ${language}.
@@ -80,6 +75,38 @@ Budget: ${input.budget || "moderate"}
 Travel style: ${input.travelStyle || "balanced"}
 Use practical local recommendations and specific affiliate search keywords.`;
 
+  if (process.env.AI_PROVIDER === "openrouter") {
+    if (!process.env.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY belum dikonfigurasi");
+    const schema = JSON.parse(JSON.stringify(responseSchema), (key, value) => key === "type" && typeof value === "string" ? value.toLowerCase() : value);
+    function strict(node) {
+      if (node.properties) { node.additionalProperties = false; Object.values(node.properties).forEach(strict); }
+      if (node.items) strict(node.items);
+    }
+    strict(schema);
+    try {
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + process.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(60000),
+        body: JSON.stringify({ model: "openrouter/free", messages: [{role:"user",content:prompt}], provider:{require_parameters:true}, response_format:{type:"json_schema",json_schema:{name:"itinerary",strict:true,schema}} })
+      });
+      if (!response.ok) throw new Error("OpenRouter request failed");
+      const data = await response.json();
+      const itinerary = JSON.parse(data.choices[0].message.content);
+      function valid(node, value) {
+        if (node.type === "object") return value && typeof value === "object" && !Array.isArray(value) && node.required.every(k => valid(node.properties[k], value[k]));
+        if (node.type === "array") return Array.isArray(value) && value.every(v => valid(node.items,v));
+        if (node.type === "integer") return Number.isInteger(value);
+        return typeof value === node.type;
+      }
+      if (!valid(schema,itinerary)) throw new Error("Invalid itinerary");
+      return itinerary;
+    } catch {
+      throw new Error("OPENROUTER_API_KEY or AI service unavailable");
+    }
+  }
+  if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY belum dikonfigurasi");
+  const model = createAiModel(process.env.GEMINI_API_KEY);
   const result = await model.generateContent(prompt);
   return JSON.parse(result.response.text());
 }
