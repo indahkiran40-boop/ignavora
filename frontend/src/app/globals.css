@@ -1,0 +1,10 @@
+@import "tailwindcss";
+:root { --ink:#0f172a; --accent:#f59e0b; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:#f8fafc; color:#0f172a; font-family:Arial,Helvetica,sans-serif; }
+* { box-sizing:border-box; }
+a { transition:color .15s ease,transform .15s ease,background .15s ease; }
+a:hover { color:#d97706; }
+button { cursor:pointer; }
+button,input,select,textarea { outline:none; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
