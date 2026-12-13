@@ -63,7 +63,34 @@ function createAiModel(apiKey, GoogleGenerativeAIClass = GoogleGenerativeAI) {
   });
 }
 
+function demoItinerary(input) {
+  const themes = ["Budaya", "Kuliner", "Alam"];
+  const categories = [["Museum", "Kawasan sejarah", "Galeri"], ["Pasar", "Kuliner lokal", "Kafe"], ["Taman", "Jalur jalan kaki", "Ruang terbuka"]];
+  const offset = /kuliner/i.test(input.travelStyle || "") ? 1 : /alam/i.test(input.travelStyle || "") ? 2 : 0;
+  return {
+    trip_title: input.destination + " — DEMO NON-AI",
+    destination_summary: "Rencana berbasis aturan; kategori aktivitas, bukan lokasi terverifikasi.",
+    estimated_total_cost: "Belum diverifikasi", currency: "",
+    daily_itinerary: Array.from({length: input.durationDays}, (_, i) => {
+      const index = (i + offset) % themes.length;
+      return {day: i+1, theme: themes[index], activities: categories[index].map((category,j) => ({
+        time_slot: ["Pagi","Siang","Sore"][j], place_name: category,
+        description: "Cari pilihan sesuai anggaran " + (input.budget || "standar") + "; alternatif: " + categories[(index+1)%3][j],
+        estimated_cost: "Belum diverifikasi", transport_tip: "Periksa rute dan jam buka.",
+        search_keyword: input.destination + " " + category
+      }))};
+    }),
+    hotel_recommendations: [],
+    disclaimer: "DEMO NON-AI. Harga, lokasi, ketersediaan dan pemesanan tidak diverifikasi."
+  };
+}
+
 async function generateItinerary(input) {
+  if (process.env.AI_PROVIDER === "demo") {
+    if (process.env.APP_ENV !== "staging" || process.env.DB_MODE !== "ephemeral" || process.env.DATABASE_URL) throw new Error("Demo restricted to isolated staging");
+    return demoItinerary(input);
+  }
+
 
   const language = input.language === "en" ? "English" : "Bahasa Indonesia";
   const prompt = `Create a realistic travel itinerary in ${language}.
