@@ -10,8 +10,10 @@ const cities = {"Indonesia":["Jakarta","Bandung","Yogyakarta","Surabaya","Denpas
 function localPlan(form) {
   const themes = ["Orientasi kota","Budaya dan sejarah","Alam dan rekreasi","Kuliner lokal"];
   const activities = [["Pusat kota","Pasar lokal","Ruang publik"],["Museum","Kawasan bersejarah","Galeri"],["Taman","Wisata alam","Jalur pejalan kaki"],["Sarapan lokal","Pasar makanan","Restoran lokal"]];
+  const budgetTip = form.budget === "Ekonomis" ? "Prioritaskan kegiatan gratis dan transportasi umum." : form.budget === "Premium" ? "Pertimbangkan tur privat dan transportasi nyaman." : "Seimbangkan aktivitas gratis dan berbayar.";
+  const pace = form.travelStyle === "Keluarga" ? "Sediakan jeda istirahat keluarga." : form.travelStyle === "Pasangan" ? "Sisihkan waktu santai berdua." : form.travelStyle === "Solo" ? "Pilih tempat publik dan rute yang mudah." : "Sesuaikan tempo dengan kondisi Anda.";
   const offset = Math.max(0, ["Santai","Budaya","Petualangan","Kuliner"].indexOf(form.travelStyle));
-  return {trip_title: form.destination+" — Demo non-AI",destination_summary:form.travelStyle+" · "+form.budget+" · "+form.travelers+" wisatawan. Contoh kategori aktivitas, bukan lokasi terverifikasi.",currency:"",estimated_total_cost:"Harga belum diverifikasi",daily_itinerary:Array.from({length:form.durationDays},(_,i)=>({day:i+1,theme:themes[(i+offset)%4],activities:activities[(i+offset)%4].map((place,j)=>({time_slot:["Pagi","Siang","Sore"][j],place_name:place,description:"Cari pilihan di "+form.destination+" sesuai anggaran dan minat.",estimated_cost:"Belum diverifikasi",transport_tip:"Periksa rute dan jam buka."}))})),hotel_recommendations:[],disclaimer:"DEMO NON-AI lokal. Tidak ada pemesanan, harga atau lokasi terverifikasi. Data hanya disimpan di browser."};
+  return {trip_title: form.destination+" — Demo non-AI",destination_summary:form.travelStyle+" · "+form.budget+" · "+form.travelers+" wisatawan. Contoh kategori aktivitas, bukan lokasi terverifikasi.",currency:"",estimated_total_cost:"Harga belum diverifikasi",daily_itinerary:Array.from({length:form.durationDays},(_,i)=>({day:i+1,theme:themes[(i+offset)%4],activities:activities[(i+offset)%4].map((place,j)=>({time_slot:["Pagi","Siang","Sore"][j],place_name:place,description:"Cari pilihan di "+form.destination+" sesuai anggaran dan minat.",estimated_cost:"Belum diverifikasi",transport_tip:budgetTip+" "+pace+" Periksa rute dan jam buka. Alternatif: pilih "+activities[(i+offset+1)%4][j]+" jika kegiatan utama tidak tersedia."}))})),hotel_recommendations:[],disclaimer:"DEMO NON-AI lokal. Tidak ada pemesanan, harga atau lokasi terverifikasi. Data hanya disimpan di browser."};
 }
 
 export default function TripForm({ compact=false }) {
@@ -41,9 +43,16 @@ export default function TripForm({ compact=false }) {
     const plan=localPlan(form); setResult(plan); setError("");
     try { localStorage.setItem("ignavora_demo_trip",JSON.stringify(plan)); } catch { setError("Penyimpanan browser tidak tersedia; rencana tetap ditampilkan."); }
   }
+  function restoreDemo() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("ignavora_demo_trip") || "null");
+      if (!saved || !Array.isArray(saved.daily_itinerary) || typeof saved.trip_title !== "string") { setError("Belum ada itinerary demo tersimpan."); return; }
+      setResult(saved); setError("");
+    } catch { setError("Itinerary lokal tidak dapat dibuka."); }
+  }
   return (
     <div>
-      <form onSubmit={submit} className={`grid gap-4 rounded-2xl bg-white p-5 shadow-xl ring-1 ring-slate-200 ${compact?"md:grid-cols-5":"md:grid-cols-2"}`}>
+      <form onSubmit={submit} className={`grid gap-4 rounded-2xl bg-white p-5 text-slate-950 shadow-xl ring-1 ring-slate-200 ${compact?"grid-cols-1":"md:grid-cols-2"}`}>
         <div className={compact?"":"md:col-span-2"}><label htmlFor="destination" className="mb-2 block text-sm font-bold">Destinasi</label><input id="destination" name="destination" value={form.destination} onChange={update} required maxLength={150} list="destination-options" placeholder="Cari kota atau ketik manual" className="h-12 w-full rounded-lg border border-slate-300 px-4"/><label htmlFor="country" className="mt-2 block text-sm">Negara (filter pilihan kota)</label><select id="country" value={country} onChange={e=>setCountry(e.target.value)} className="w-full rounded-lg border p-2">{Object.keys(cities).map(c=><option key={c}>{c}</option>)}</select><datalist id="destination-options">{cities[country].map(c=><option key={c} value={c+", "+country}/>)}</datalist></div>
         {!compact && <>
           <div><label htmlFor="startDate" className="mb-2 block text-sm font-bold">Tanggal mulai</label><input id="startDate" name="startDate" type="date" value={form.startDate} onChange={update} className="h-12 w-full rounded-lg border border-slate-300 px-4"/></div>
@@ -56,6 +65,7 @@ export default function TripForm({ compact=false }) {
         <button type="submit" disabled={loading} className="h-12 rounded-lg bg-amber-500 px-5 font-bold text-slate-950 disabled:opacity-60 md:self-end">{loading?"Menyusun...":"Buat itinerary"}</button>
       </form>
       <button type="button" disabled={loading} onClick={demo} className="mt-4 rounded-lg border border-slate-300 bg-white px-4 py-3 font-bold text-slate-900">Coba demo lokal non-AI</button>
+      <button type="button" disabled={loading} onClick={restoreDemo} className="ml-2 mt-4 rounded-lg border border-slate-300 bg-white px-4 py-3 font-bold text-slate-900">Buka demo tersimpan</button>
       {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {result && <ItineraryView itinerary={result}/>}
     </div>
