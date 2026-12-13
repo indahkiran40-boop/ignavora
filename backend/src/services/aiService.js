@@ -66,7 +66,9 @@ function createAiModel(apiKey, GoogleGenerativeAIClass = GoogleGenerativeAI) {
 function demoItinerary(input) {
   const themes = ["Budaya", "Kuliner", "Alam"];
   const categories = [["Museum", "Kawasan sejarah", "Galeri"], ["Pasar", "Kuliner lokal", "Kafe"], ["Taman", "Jalur jalan kaki", "Ruang terbuka"]];
-  const offset = /kuliner/i.test(input.travelStyle || "") ? 1 : /alam/i.test(input.travelStyle || "") ? 2 : 0;
+  const offset = /kuliner/i.test(input.travelStyle || "") ? 1 : /alam|petualangan/i.test(input.travelStyle || "") ? 2 : 0;
+  const budgetTip = input.budget === "Ekonomis" ? "Utamakan transportasi umum dan aktivitas gratis." : input.budget === "Premium" ? "Pertimbangkan tur privat dan transportasi nyaman." : "Seimbangkan aktivitas gratis dan berbayar.";
+  const pace = input.travelStyle === "Keluarga" ? "Sediakan jeda istirahat keluarga." : input.travelStyle === "Pasangan" ? "Sisihkan waktu santai berdua." : input.travelStyle === "Solo" ? "Pilih rute publik yang mudah." : "Sesuaikan tempo perjalanan.";
   return {
     trip_title: input.destination + " — DEMO NON-AI",
     destination_summary: "Rencana berbasis aturan; kategori aktivitas, bukan lokasi terverifikasi.",
@@ -76,7 +78,7 @@ function demoItinerary(input) {
       return {day: i+1, theme: themes[index], activities: categories[index].map((category,j) => ({
         time_slot: ["Pagi","Siang","Sore"][j], place_name: category,
         description: "Cari pilihan sesuai anggaran " + (input.budget || "standar") + "; alternatif: " + categories[(index+1)%3][j],
-        estimated_cost: "Belum diverifikasi", transport_tip: "Periksa rute dan jam buka.",
+        estimated_cost: "Belum diverifikasi", transport_tip: budgetTip + " " + pace + " Periksa rute dan jam buka.",
         search_keyword: input.destination + " " + category
       }))};
     }),
