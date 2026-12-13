@@ -3,17 +3,33 @@ import TripForm from "../components/TripForm";
 export default function Home() {
   return (
     <main id="top" className="pt-[72px]">
-      <section className="relative isolate min-h-[820px] overflow-hidden bg-slate-950 text-white">
+      <section className="relative isolate min-h-[820px] overflow-hidden bg-[#0B1426] text-white">
         <div className="absolute inset-0 -z-10 bg-[url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e')] bg-cover bg-center opacity-45"/>
         <div className="mx-auto grid max-w-7xl gap-10 px-6 py-20 md:grid-cols-[1fr_560px] md:items-center md:py-28">
           <div>
-            <p className="text-sm font-bold uppercase tracking-[0.18em] text-amber-400">AI TRAVEL PLANNER</p>
-            <h1 className="mt-5 max-w-xl text-5xl font-bold leading-[1.02] md:text-7xl">Rencanakan perjalanan dari satu tujuan.</h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-200">Masukkan destinasi, tanggal, anggaran, dan gaya perjalanan. IGNAVORA menyusun itinerary harian beserta pilihan hotel, aktivitas, dan penerbangan.</p>
-            <a href="/planner" className="mt-8 inline-flex h-12 items-center rounded-lg bg-amber-500 px-6 font-bold text-slate-950">Mulai merencanakan</a>
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-amber-400">IGNAVORA · TRAVEL SUPER PLATFORM</p>
+            <h1 className="mt-5 max-w-xl text-5xl font-bold leading-[1.02] md:text-7xl">Intelligent Journeys. Limitless Discoveries.</h1>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-200">Jelajahi dunia dengan rencana perjalanan personal. Coba planner demo, pilih destinasi dan sesuaikan perjalanan dengan gaya Anda.</p>
+            <a href="/planner" className="mt-8 inline-flex h-12 items-center rounded-lg bg-[#D4AF37] px-6 font-bold text-slate-950">Mulai merencanakan</a>
           </div>
           <div className="rounded-2xl border border-white/15 bg-slate-950/85 p-3 backdrop-blur">
             <TripForm compact />
+          </div>
+        </div>
+      </section>
+      <section id="modules" className="bg-[#F8F7F4] px-6 py-16">
+        <div className="mx-auto max-w-7xl">
+          <p className="text-sm font-bold uppercase tracking-widest text-[#168A82]">Explore IGNAVORA</p>
+          <h2 className="mt-3 text-3xl font-bold text-[#0B1426] md:text-4xl">Satu platform, 12 pengalaman perjalanan</h2>
+          <p className="mt-3 text-slate-600">Pratinjau platform staging. Modul yang belum tersedia ditandai secara jelas.</p>
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {["AI","Flights","Stays","Experiences","Explore","Transport","Connect","Guide","Budget","Maps","Trips","Plus"].map((name,index)=>(
+              <article key={name} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <span className="text-xs font-bold text-[#168A82]">{String(index+1).padStart(2,"0")}</span>
+                <h3 className="mt-3 text-lg font-bold text-[#0B1426]">{name}</h3>
+                {name==="AI"?<a href="/planner" className="mt-2 inline-block text-sm font-semibold text-[#168A82]">Coba planner demo</a>:<p className="mt-2 text-xs text-slate-600">Pratinjau · dalam pengembangan</p>}
+              </article>
+            ))}
           </div>
         </div>
       </section>
@@ -21,7 +37,7 @@ export default function Home() {
         <p className="text-sm font-bold text-amber-700">SATU ITINERARY, BANYAK PILIHAN</p>
         <h2 className="mt-3 text-4xl font-bold">Perjalanan yang siap dijelajahi</h2>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {[["01","Rencana harian","Aktivitas terurut berdasarkan waktu, tema, estimasi biaya, dan transportasi."],["02","Pilihan mitra","Temukan hotel, aktivitas, dan penerbangan melalui tautan mitra terverifikasi."],["03","Simpan perjalanan","Daftar perjalanan Anda tetap dapat dibuka kembali setelah masuk ke akun."]].map(([n,title,body])=><article key={n} className="rounded-2xl border border-slate-200 bg-white p-6"><span className="text-sm font-black text-amber-600">{n}</span><h3 className="mt-5 text-xl font-bold">{title}</h3><p className="mt-3 leading-7 text-slate-600">{body}</p></article>)}
+          {[["01","Rencana harian","Aktivitas terurut berdasarkan waktu, tema, estimasi biaya, dan transportasi."],["02","Pilihan mitra","Fitur pencarian mitra direncanakan; pemesanan nyata belum tersedia pada demo."],["03","Simpan perjalanan","Demo dapat menggunakan penyimpanan lokal; sinkronisasi akun belum terverifikasi."]].map(([n,title,body])=><article key={n} className="rounded-2xl border border-slate-200 bg-white p-6"><span className="text-sm font-black text-amber-600">{n}</span><h3 className="mt-5 text-xl font-bold">{title}</h3><p className="mt-3 leading-7 text-slate-600">{body}</p></article>)}
         </div>
       </section>
       <section className="bg-slate-950 py-20 text-white">
