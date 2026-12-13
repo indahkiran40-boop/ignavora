@@ -14,6 +14,12 @@ function buildDbConfig(env = process.env) {
 let pool;
 
 async function initializeDatabase() {
+  if (process.env.DB_MODE === "ephemeral") {
+    const { createStagingStore } = require("./stagingStore");
+    pool = createStagingStore(process.env);
+    return;
+  }
+  if (process.env.DB_MODE && process.env.DB_MODE !== "postgres") throw new Error("Unsupported DB_MODE");
   const config = buildDbConfig();
   if (!config.connectionString) {
     throw new Error("DATABASE_URL belum dikonfigurasi");
