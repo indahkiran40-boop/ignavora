@@ -124,11 +124,12 @@ Use practical local recommendations and specific affiliate search keywords.`;
       const itinerary = JSON.parse(data.choices[0].message.content);
       function valid(node, value) {
         if (node.type === "object") return value && typeof value === "object" && !Array.isArray(value) && node.required.every(k => valid(node.properties[k], value[k]));
-        if (node.type === "array") return Array.isArray(value) && value.every(v => valid(node.items,v));
+        if (node.type === "array") return Array.isArray(value) && value.length <= 100 && value.every(v => valid(node.items,v));
         if (node.type === "integer") return Number.isInteger(value);
-        return typeof value === node.type;
+        return typeof value === node.type && (node.type !== "string" || value.length <= 4000);
       }
-      if (!valid(schema,itinerary)) throw new Error("Invalid itinerary");
+      if (!valid(schema,itinerary) || itinerary.daily_itinerary.length !== input.durationDays || itinerary.daily_itinerary.some((day, index) => day.day !== index + 1 || day.activities.length === 0 || day.activities.length > 12) || itinerary.hotel_recommendations.length > 20) throw new Error("Invalid itinerary");
+      itinerary.disclaimer += " AI-generated estimates; verify prices, availability, opening hours and travel requirements independently.";
       return itinerary;
     } catch {
       throw new Error("OPENROUTER_API_KEY or AI service unavailable");
