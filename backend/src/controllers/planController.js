@@ -3,7 +3,20 @@ const { generateItinerary } = require("../services/aiService");
 const { injectAffiliateLinks } = require("../services/affiliateService");
 
 async function createPlan(req, res) {
-  const destination = String(req.body.destination || "").trim();
+  const body = req.body;
+  if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.destination !== "string") {
+    return res.status(400).json({ error: "Parameter perjalanan tidak valid" });
+  }
+  const destination = body.destination.trim();
+  if (body.startDate != null && body.startDate !== "") {
+    const date = typeof body.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.startDate) ? new Date(body.startDate + "T00:00:00Z") : null;
+    if (!date || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== body.startDate) {
+      return res.status(400).json({ error: "Tanggal perjalanan tidak valid" });
+    }
+  }
+  if (body.language != null && !["id", "en"].includes(body.language)) {
+    return res.status(400).json({ error: "Bahasa tidak didukung" });
+  }
   const durationDays = Number(req.body.durationDays);
   const travelers = Number(req.body.travelers ?? 1);
   if (destination.length > 150 || (req.body.startDate && (typeof req.body.startDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(req.body.startDate))) || !Number.isInteger(travelers) || travelers < 1 || travelers > 20 || [req.body.budget, req.body.travelStyle].some(v => v != null && (typeof v !== "string" || v.length > 100))) {
