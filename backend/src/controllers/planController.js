@@ -17,6 +17,10 @@ async function createPlan(req, res) {
   if (body.language != null && !["id", "en"].includes(body.language)) {
     return res.status(400).json({ error: "Bahasa tidak didukung" });
   }
+  const isIntegerInput = value => typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value));
+  if (!isIntegerInput(body.durationDays) || (body.travelers != null && !isIntegerInput(body.travelers))) {
+    return res.status(400).json({ error: "Durasi dan jumlah wisatawan harus berupa bilangan bulat" });
+  }
   const durationDays = Number(req.body.durationDays);
   const travelers = Number(req.body.travelers ?? 1);
   if (destination.length > 150 || (req.body.startDate && (typeof req.body.startDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(req.body.startDate))) || !Number.isInteger(travelers) || travelers < 1 || travelers > 20 || [req.body.budget, req.body.travelStyle].some(v => v != null && (typeof v !== "string" || v.length > 100))) {
