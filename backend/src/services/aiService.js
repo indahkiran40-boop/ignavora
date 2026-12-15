@@ -87,8 +87,8 @@ function demoItinerary(input) {
   };
 }
 
-async function generateItinerary(input) {
-  if (process.env.AI_PROVIDER === "demo") {
+async function generateWithProvider(input, provider) {
+  if (provider === "demo") {
     if (process.env.APP_ENV !== "staging" || process.env.DB_MODE !== "ephemeral" || process.env.DATABASE_URL) throw new Error("Demo restricted to isolated staging");
     return demoItinerary(input);
   }
@@ -104,7 +104,7 @@ Budget: ${input.budget || "moderate"}
 Travel style: ${input.travelStyle || "balanced"}
 Use practical local recommendations and specific affiliate search keywords.`;
 
-  if (process.env.AI_PROVIDER === "openrouter") {
+  if (provider === "openrouter") {
     if (!process.env.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY belum dikonfigurasi");
     const schema = JSON.parse(JSON.stringify(responseSchema), (key, value) => key === "type" && typeof value === "string" ? value.toLowerCase() : value);
     function strict(node) {
@@ -116,7 +116,7 @@ Use practical local recommendations and specific affiliate search keywords.`;
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: "Bearer " + process.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(25000),
         body: JSON.stringify({ model: "openrouter/free", messages: [{role:"user",content:prompt}], provider:{require_parameters:true}, response_format:{type:"json_schema",json_schema:{name:"itinerary",strict:true,schema}} })
       });
       if (!response.ok) throw new Error("OpenRouter request failed");
@@ -137,8 +137,23 @@ Use practical local recommendations and specific affiliate search keywords.`;
   }
   if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY belum dikonfigurasi");
   const model = createAiModel(process.env.GEMINI_API_KEY);
-  const result = await model.generateContent(prompt);
+  const result = await model.generateContent(prompt, { timeout: 25000 });
   return JSON.parse(result.response.text());
 }
 
+async function generateItinerary(input, options = {}) {
+  const env = options.env || process.env;
+  const run = options.run || generateWithProvider;
+  if (env.AI_PROVIDER !== "hybrid") return run(input, env.AI_PROVIDER);
+  if (env.APP_ENV !== "staging" || env.DB_MODE !== "ephemeral" || env.DATABASE_URL) throw new Error("Hybrid preview restricted to isolated staging");
+  for (const [provider, key] of [["openrouter", "OPENROUTER_API_KEY"], ["gemini", "GEMINI_API_KEY"]]) {
+    if (!env[key]) continue;
+    try {
+      const plan = await run(input, provider);
+      if (!plan || typeof plan.trip_title !== "string" || typeof plan.disclaimer !== "string" || !Array.isArray(plan.hotel_recommendations) || !Array.isArray(plan.daily_itinerary) || plan.daily_itinerary.length !== input.durationDays || plan.daily_itinerary.some((day,i)=>!day || day.day!==i+1 || !Array.isArray(day.activities) || !day.activities.length || day.activities.some(a=>!a || typeof a.place_name!=="string" || typeof a.search_keyword!=="string"))) throw new Error("Invalid itinerary");
+      return {...plan, generation_source: provider, disclaimer: plan.disclaimer + " AI-generated; verify all travel details independently."};
+    } catch { /* Continue without exposing credentials or provider errors. */ }
+  }
+  return {...demoItinerary(input), generation_source:"rules"};
+}
 module.exports = { createAiModel, generateItinerary };
