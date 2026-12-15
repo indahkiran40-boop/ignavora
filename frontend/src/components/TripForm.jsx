@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ItineraryView from "./ItineraryView";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
@@ -18,6 +18,7 @@ function localPlan(form) {
 
 export default function TripForm({ compact=false }) {
   const [form,setForm] = useState({destination:"",startDate:"",durationDays:3,travelers:2,budget:"Sedang",travelStyle:"Santai",language:"id"});
+  useEffect(() => { const destination = new URLSearchParams(window.location.search).get("destination"); if(destination) setForm(current=>({...current,destination:destination.slice(0,150)})); }, []);
   const [country,setCountry] = useState("Indonesia");
   const [countrySearch,setCountrySearch] = useState("");
   const filteredCountries = Object.keys(cities).filter(c => c.toLowerCase().includes(countrySearch.trim().toLowerCase()) || c === country);
@@ -32,12 +33,13 @@ export default function TripForm({ compact=false }) {
   async function submit(event) {
     event.preventDefault(); setLoading(true); setError(""); setResult(null);
     try {
-      const token = localStorage.getItem("ignavora_token");
-      const response=await fetch(`${API_URL}/api/plan`,{method:"POST",headers:{ "Content-Type":"application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },body:JSON.stringify(form)});
-      const data=await response.json();
+      let token; try { token = localStorage.getItem("ignavora_token"); } catch { /* guest mode */ }
+      const response=await fetch(`${API_URL}/api/plan`,{method:"POST",signal:AbortSignal.timeout(75000),headers:{ "Content-Type":"application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },body:JSON.stringify(form)});
+      const data=await response.json().catch(()=>null);
+      if(!data) throw new Error("Server mengirim respons tidak valid. Gunakan demo lokal atau coba lagi.");
       if(!response.ok) throw new Error(data.error||"Rencana perjalanan gagal dibuat");
       setResult(data);
-    } catch(requestError) { setError(requestError instanceof TypeError ? "Layanan itinerary belum dapat dihubungi. Silakan coba lagi nanti." : requestError.message); }
+    } catch(requestError) { setError(requestError instanceof TypeError || requestError.name === "TimeoutError" ? "Layanan itinerary belum dapat dihubungi. Silakan coba lagi nanti." : requestError.message); }
     finally { setLoading(false); }
   }
   function demo() {
