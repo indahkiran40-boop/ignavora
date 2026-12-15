@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import ItineraryView from "./ItineraryView";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
@@ -16,9 +16,8 @@ function localPlan(form) {
   return {trip_title: form.destination+" — Demo non-AI",destination_summary:form.travelStyle+" · "+form.budget+" · "+form.travelers+" wisatawan. Contoh kategori aktivitas, bukan lokasi terverifikasi.",currency:"",estimated_total_cost:"Harga belum diverifikasi",daily_itinerary:Array.from({length:form.durationDays},(_,i)=>({day:i+1,theme:themes[(i+offset)%4],activities:activities[(i+offset)%4].map((place,j)=>({time_slot:["Pagi","Siang","Sore"][j],place_name:place,description:"Cari pilihan di "+form.destination+" sesuai anggaran dan minat.",estimated_cost:"Belum diverifikasi",transport_tip:budgetTip+" "+pace+" Periksa rute dan jam buka. Alternatif: pilih "+activities[(i+offset+1)%4][j]+" jika kegiatan utama tidak tersedia."}))})),hotel_recommendations:[],disclaimer:"DEMO NON-AI lokal. Tidak ada pemesanan, harga atau lokasi terverifikasi. Data hanya disimpan di browser."};
 }
 
-export default function TripForm({ compact=false }) {
-  const [form,setForm] = useState({destination:"",startDate:"",durationDays:3,travelers:2,budget:"Sedang",travelStyle:"Santai",language:"id"});
-  useEffect(() => { const destination = new URLSearchParams(window.location.search).get("destination"); if(destination) setForm(current=>({...current,destination:destination.slice(0,150)})); }, []);
+export default function TripForm({ compact=false, initialDestination="" }) {
+  const [form,setForm] = useState({destination:initialDestination.slice(0,150),startDate:"",durationDays:3,travelers:2,budget:"Sedang",travelStyle:"Santai",language:"id"});
   const [country,setCountry] = useState("Indonesia");
   const [countrySearch,setCountrySearch] = useState("");
   const filteredCountries = Object.keys(cities).filter(c => c.toLowerCase().includes(countrySearch.trim().toLowerCase()) || c === country);
