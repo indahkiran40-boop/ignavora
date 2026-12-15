@@ -28,7 +28,7 @@ export default function Home() {
               <article key={name} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <span className="text-xs font-bold text-[#168A82]">{String(index+1).padStart(2,"0")}</span>
                 <h3 className="mt-3 text-lg font-bold text-[#0B1426]">{name}</h3>
-                {name==="Explore"?<a href="/explore" className="mt-2 inline-block text-sm font-semibold text-[#168A82]">Jelajahi destinasi</a>:name==="AI"?<a href="/planner" className="mt-2 inline-block text-sm font-semibold text-[#168A82]">Coba planner demo</a>:<p className="mt-2 text-xs text-slate-600">Pratinjau · dalam pengembangan</p>}
+                {name==="Budget"?<a href="/budget" className="mt-2 inline-block text-sm font-semibold text-[#168A82]">Hitung anggaran</a>:name==="Explore"?<a href="/explore" className="mt-2 inline-block text-sm font-semibold text-[#168A82]">Jelajahi destinasi</a>:name==="AI"?<a href="/planner" className="mt-2 inline-block text-sm font-semibold text-[#168A82]">Coba planner demo</a>:<p className="mt-2 text-xs text-slate-600">Pratinjau · dalam pengembangan</p>}
               </article>
             ))}
           </div>
