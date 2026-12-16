@@ -22,3 +22,24 @@ test("temporary accounts are isolated and duplicate email cannot overwrite crede
   assert.equal((await createStagingStore(env).query(lookup,["demo@example.test"])).rowCount,0);
   await assert.rejects(store.query("DROP TABLE users"), /unsupported/);
 });
+
+test("staging itineraries enforce ownership and isolate returned data", async () => {
+  const store = createStagingStore(env);
+  const insertUser = "INSERT INTO users (name,email,password_hash) VALUES ($1,$2,$3) ON CONFLICT (email) DO NOTHING RETURNING id";
+  const {rows:[owner]} = await store.query(insertUser, ["Owner","owner@example.test","hash"]);
+  const {rows:[other]} = await store.query(insertUser, ["Other","other@example.test","hash"]);
+  const insertTrip = "INSERT INTO itineraries (user_id,destination,start_date,duration_days,travelers,budget,travel_style,ai_response_json) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id";
+  const args = [owner.id,"Tokyo","2027-01-01",3,1,500,"culture",JSON.stringify({days:[1]})];
+  const {rows:[trip]} = await store.query(insertTrip,args);
+  const get = "SELECT * FROM itineraries WHERE id = $1 AND user_id = $2";
+  assert.equal((await store.query(get,[trip.id,other.id])).rowCount,0);
+  const found = await store.query(get,[trip.id,owner.id]);
+  assert.equal(found.rowCount,1);
+  found.rows[0].ai_response_json.days.push(2);
+  assert.deepEqual((await store.query(get,[trip.id,owner.id])).rows[0].ai_response_json.days,[1]);
+  const list = "SELECT id,destination,start_date,duration_days,travelers,budget,travel_style,ai_response_json,created_at FROM itineraries WHERE user_id = $1 ORDER BY created_at DESC";
+  assert.equal((await store.query(list,[other.id])).rowCount,0);
+  assert.equal((await store.query(list,[owner.id])).rowCount,1);
+  assert.equal((await createStagingStore(env).query(get,[trip.id,owner.id])).rowCount,0);
+  await assert.rejects(store.query(insertTrip,[0,...args.slice(1)]), /Unknown staging user/);
+});
