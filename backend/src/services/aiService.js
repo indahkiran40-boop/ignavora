@@ -102,7 +102,7 @@ function validateItinerary(itinerary, input) {
 
 async function generateWithProvider(input, provider) {
   if (provider === "demo") {
-    if (process.env.APP_ENV !== "staging" || process.env.DB_MODE !== "ephemeral" || process.env.DATABASE_URL) throw new Error("Demo restricted to isolated staging");
+    if (process.env.APP_ENV !== "staging" || process.env.DB_MODE !== "ephemeral" || process.env.DATABASE_URL || process.env.DB_SCHEMA) throw new Error("Demo restricted to isolated staging");
     return demoItinerary(input);
   }
 
@@ -154,7 +154,7 @@ async function generateItinerary(input, options = {}) {
   const env = options.env || process.env;
   const run = options.run || generateWithProvider;
   if (env.AI_PROVIDER !== "hybrid") return run(input, env.AI_PROVIDER);
-  if (env.APP_ENV !== "staging" || env.DB_MODE !== "ephemeral" || env.DATABASE_URL) throw new Error("Hybrid preview restricted to isolated staging");
+  if (env.APP_ENV !== "staging" || env.DB_MODE !== "ephemeral" || env.DATABASE_URL || env.DB_SCHEMA) throw new Error("Hybrid preview restricted to isolated staging");
   for (const [provider, key] of [["openrouter", "OPENROUTER_API_KEY"], ["gemini", "GEMINI_API_KEY"]]) {
     if (!env[key]) continue;
     try {
