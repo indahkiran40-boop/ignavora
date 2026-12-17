@@ -19,3 +19,7 @@ test("hybrid rejects whitespace-only required fields but accepts a complete prov
   assert.equal((await generateItinerary(input,{env,run:async()=>nested})).generation_source,"rules");
   assert.equal((await generateItinerary(input,{env,run:async()=>fixture})).generation_source,"openrouter");
 });
+
+test("hybrid rejects schema configuration before invoking any provider", async () => {
+  await assert.rejects(generateItinerary(input, {env: {...env, DB_SCHEMA: "public"}, run: async () => assert.fail("provider must not run")}), /isolated staging/);
+});
