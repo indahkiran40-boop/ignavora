@@ -93,7 +93,7 @@ function validateItinerary(itinerary, input) {
     if (node.type === "object") return value && typeof value === "object" && !Array.isArray(value) && node.required.every(k => valid(node.properties[k], value[k]));
     if (node.type === "array") return Array.isArray(value) && value.length <= 100 && value.every(v => valid(node.items,v));
     if (node.type === "integer") return Number.isInteger(value);
-    return typeof value === node.type && (node.type !== "string" || value.length <= 4000);
+    return typeof value === node.type && (node.type !== "string" || (value.trim().length > 0 && value.length <= 4000));
   }
   if (!valid(schema,itinerary) || itinerary.daily_itinerary.length !== input.durationDays || itinerary.daily_itinerary.some((day, index) => day.day !== index + 1 || day.activities.length === 0 || day.activities.length > 12) || itinerary.hotel_recommendations.length > 20) throw new Error("Invalid itinerary");
 
