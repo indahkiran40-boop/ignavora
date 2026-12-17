@@ -87,6 +87,19 @@ function demoItinerary(input) {
   };
 }
 
+function validateItinerary(itinerary, input) {
+  const schema = JSON.parse(JSON.stringify(responseSchema), (key, value) => key === "type" && typeof value === "string" ? value.toLowerCase() : value);
+  function valid(node, value) {
+    if (node.type === "object") return value && typeof value === "object" && !Array.isArray(value) && node.required.every(k => valid(node.properties[k], value[k]));
+    if (node.type === "array") return Array.isArray(value) && value.length <= 100 && value.every(v => valid(node.items,v));
+    if (node.type === "integer") return Number.isInteger(value);
+    return typeof value === node.type && (node.type !== "string" || value.length <= 4000);
+  }
+  if (!valid(schema,itinerary) || itinerary.daily_itinerary.length !== input.durationDays || itinerary.daily_itinerary.some((day, index) => day.day !== index + 1 || day.activities.length === 0 || day.activities.length > 12) || itinerary.hotel_recommendations.length > 20) throw new Error("Invalid itinerary");
+
+  return itinerary;
+}
+
 async function generateWithProvider(input, provider) {
   if (provider === "demo") {
     if (process.env.APP_ENV !== "staging" || process.env.DB_MODE !== "ephemeral" || process.env.DATABASE_URL) throw new Error("Demo restricted to isolated staging");
@@ -121,14 +134,10 @@ Use practical local recommendations and specific affiliate search keywords.`;
       });
       if (!response.ok) throw new Error("OpenRouter request failed");
       const data = await response.json();
-      const itinerary = JSON.parse(data.choices[0].message.content);
-      function valid(node, value) {
-        if (node.type === "object") return value && typeof value === "object" && !Array.isArray(value) && node.required.every(k => valid(node.properties[k], value[k]));
-        if (node.type === "array") return Array.isArray(value) && value.length <= 100 && value.every(v => valid(node.items,v));
-        if (node.type === "integer") return Number.isInteger(value);
-        return typeof value === node.type && (node.type !== "string" || value.length <= 4000);
-      }
-      if (!valid(schema,itinerary) || itinerary.daily_itinerary.length !== input.durationDays || itinerary.daily_itinerary.some((day, index) => day.day !== index + 1 || day.activities.length === 0 || day.activities.length > 12) || itinerary.hotel_recommendations.length > 20) throw new Error("Invalid itinerary");
+      const choice = data?.choices?.[0];
+      if (data?.error || choice?.error || !choice || choice.finish_reason !== "stop" || choice.message?.refusal || typeof choice.message?.content !== "string") throw new Error("Incomplete OpenRouter response");
+      const itinerary = JSON.parse(choice.message.content);
+      validateItinerary(itinerary, input);
       itinerary.disclaimer += " AI-generated estimates; verify prices, availability, opening hours and travel requirements independently.";
       return itinerary;
     } catch {
@@ -138,7 +147,7 @@ Use practical local recommendations and specific affiliate search keywords.`;
   if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY belum dikonfigurasi");
   const model = createAiModel(process.env.GEMINI_API_KEY);
   const result = await model.generateContent(prompt, { timeout: 25000 });
-  return JSON.parse(result.response.text());
+  return validateItinerary(JSON.parse(result.response.text()), input);
 }
 
 async function generateItinerary(input, options = {}) {
@@ -150,7 +159,7 @@ async function generateItinerary(input, options = {}) {
     if (!env[key]) continue;
     try {
       const plan = await run(input, provider);
-      if (!plan || typeof plan.trip_title !== "string" || typeof plan.disclaimer !== "string" || !Array.isArray(plan.hotel_recommendations) || !Array.isArray(plan.daily_itinerary) || plan.daily_itinerary.length !== input.durationDays || plan.daily_itinerary.some((day,i)=>!day || day.day!==i+1 || !Array.isArray(day.activities) || !day.activities.length || day.activities.some(a=>!a || typeof a.place_name!=="string" || typeof a.search_keyword!=="string"))) throw new Error("Invalid itinerary");
+      validateItinerary(plan, input);
       return {...plan, generation_source: provider, disclaimer: plan.disclaimer + " AI-generated; verify all travel details independently."};
     } catch { /* Continue without exposing credentials or provider errors. */ }
   }
