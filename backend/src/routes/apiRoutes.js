@@ -7,18 +7,20 @@ const adminController = require("../controllers/adminController");
 const { logAndResolveRedirect } = require("../services/affiliateService");
 
 const router = express.Router();
+const { rateLimit } = require("express-rate-limit");
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "Terlalu banyak percobaan. Coba lagi nanti." } });
 
-router.post("/plan", aiLimiter, async (req, res, next) => {
+router.post("/plan", aiLimiter, auth(undefined, true), async (req, res, next) => {
   try {
     await planController.createPlan(req, res);
   } catch (error) {
     next(error);
   }
 });
-router.get("/itineraries/:id", (req, res, next) => planController.getItinerary(req, res).catch(next));
+router.get("/itineraries/:id", auth(), (req, res, next) => planController.getItinerary(req, res).catch(next));
 router.get("/redirect", (req, res, next) => logAndResolveRedirect(req, res).catch(next));
-router.post("/auth/register", (req, res, next) => authController.register(req, res).catch(next));
-router.post("/auth/login", (req, res, next) => authController.login(req, res).catch(next));
+router.post("/auth/register", authLimiter, (req, res, next) => authController.register(req, res).catch(next));
+router.post("/auth/login", authLimiter, (req, res, next) => authController.login(req, res).catch(next));
 router.get("/auth/profile", auth(), (req, res, next) => authController.profile(req, res).catch(next));
 router.get("/user/trips", auth(), (req, res, next) => planController.getUserTrips(req, res).catch(next));
 router.get("/destinations", (req, res, next) => adminController.getDestinations(req, res).catch(next));
