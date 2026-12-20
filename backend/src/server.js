@@ -29,8 +29,18 @@ app.get("/api/ready", async (req, res) => {
   }
 });
 app.use((error, req, res, next) => {
-  console.error(error);
-  const status = /GEMINI|API_KEY/.test(error.message) ? 503 : 500;
+  if (res.headersSent) return next(error);
+  // Parser errors may contain the entire request body, including credentials.
+  if (error.type === "entity.parse.failed") return res.status(400).json({ error: "JSON tidak valid" });
+  if (error.type === "entity.too.large") return res.status(413).json({ error: "Ukuran permintaan terlalu besar" });
+  if (error.type === "encoding.unsupported" || error.type === "charset.unsupported") {
+    return res.status(415).json({ error: "Encoding tidak didukung" });
+  }
+  if (error.type === "request.aborted" || error.type === "request.size.invalid") {
+    return res.status(400).json({ error: "Permintaan tidak valid" });
+  }
+  console.error("API request failed");
+  const status = /GEMINI|API_KEY/.test(String(error.message || "")) ? 503 : 500;
   res.status(status).json({ error: status === 503 ? "Layanan AI belum tersedia" : "Terjadi kesalahan server" });
 });
 
