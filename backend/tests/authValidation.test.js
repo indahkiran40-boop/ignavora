@@ -26,3 +26,30 @@ test("login rejects missing body and oversized password", async () => {
     assert.equal(res.code, 400);
   }
 });
+
+test("HTTP parser rejects malformed, oversized and unsupported JSON without echoing secrets", async () => {
+  const app = require("../src/server");
+  const server = app.listen(0, "127.0.0.1");
+  try {
+    await new Promise((resolve, reject) => {
+      if (server.listening) return resolve();
+      server.once("listening", resolve);
+      server.once("error", reject);
+    });
+    const url = "http://127.0.0.1:" + server.address().port + "/api/health";
+    for (const [contentType, body, status] of [
+      ["application/json", '{"password":"sentinel-secret"', 400],
+      ["application/json", JSON.stringify({ password: "sentinel-secret", padding: "x".repeat(1024 * 1024) }), 413],
+      ["application/json; charset=bogus", '{"password":"sentinel-secret"}', 415]
+    ]) {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": contentType }, body });
+      assert.equal(res.status, status);
+      assert.match(res.headers.get("content-type"), /application\/json/);
+      const payload = await res.text();
+      assert.ok(!payload.includes("sentinel-secret"));
+      assert.equal(typeof JSON.parse(payload).error, "string");
+    }
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
