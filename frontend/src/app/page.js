@@ -1,4 +1,7 @@
 import TripForm from "../components/TripForm";
+import Link from "next/link";
+
+const modules = [["AI","/planner","Coba planner demo"],["Flights","/travel-tools#flights","Cari rute penerbangan"],["Stays","/travel-tools#stays","Cari penginapan"],["Experiences","/travel-tools#experiences","Cari aktivitas"],["Explore","/explore","Jelajahi destinasi"],["Transport","/travel-tools#transport","Cari petunjuk rute"],["Connect","/travel-tools#connect","Hitung kebutuhan data"],["Guide","/travel-tools#guide","Checklist persiapan"],["Budget","/budget","Hitung anggaran"],["Maps","/travel-tools#maps","Pencarian peta"],["Trips","/my-trips","Perjalanan saya"],["Plus",null,"Keanggotaan belum tersedia"]];
 
 export default function Home() {
   return (
@@ -22,13 +25,12 @@ export default function Home() {
         <div className="mx-auto max-w-7xl">
           <p className="text-sm font-bold uppercase tracking-widest text-[#168A82]">Explore IGNAVORA</p>
           <h2 className="mt-3 text-3xl font-bold text-[#0B1426] md:text-4xl">Satu platform, 12 pengalaman perjalanan</h2>
-          <p className="mt-3 text-slate-600">Pratinjau platform staging. Modul yang belum tersedia ditandai secara jelas.</p>
+          <p className="mt-3 text-slate-600">Gunakan peralatan perjalanan, pencarian eksternal dan rencana demo. Pemesanan dan inventaris mitra belum tersedia.</p>
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {["AI","Flights","Stays","Experiences","Explore","Transport","Connect","Guide","Budget","Maps","Trips","Plus"].map((name,index)=>(
+            {modules.map(([name,href,label])=>(
               <article key={name} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <span className="text-xs font-bold text-[#168A82]">{String(index+1).padStart(2,"0")}</span>
-                <h3 className="mt-3 text-lg font-bold text-[#0B1426]">{name}</h3>
-                {name==="Budget"?<a href="/budget" className="mt-2 inline-block text-sm font-semibold text-[#168A82]">Hitung anggaran</a>:name==="Explore"?<a href="/explore" className="mt-2 inline-block text-sm font-semibold text-[#168A82]">Jelajahi destinasi</a>:name==="AI"?<a href="/planner" className="mt-2 inline-block text-sm font-semibold text-[#168A82]">Coba planner demo</a>:<p className="mt-2 text-xs text-slate-600">Pratinjau · dalam pengembangan</p>}
+                <h3 className="text-lg font-bold text-[#0B1426]">{name}</h3>
+                {href?<Link href={href} className="mt-2 inline-block text-sm font-semibold text-[#168A82]">{label}</Link>:<p className="mt-2 text-xs text-slate-600">{label}</p>}
               </article>
             ))}
           </div>
