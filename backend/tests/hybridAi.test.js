@@ -23,3 +23,7 @@ test("hybrid rejects whitespace-only required fields but accepts a complete prov
 test("hybrid rejects schema configuration before invoking any provider", async () => {
   await assert.rejects(generateItinerary(input, {env: {...env, DB_SCHEMA: "public"}, run: async () => assert.fail("provider must not run")}), /isolated staging/);
 });
+
+test("unknown provider never invokes a billable fallback", async () => {
+  for (const AI_PROVIDER of [undefined, "", "typo"]) await assert.rejects(generateItinerary(input, {env: {...env, AI_PROVIDER}, run: async () => assert.fail("unexpected provider")}), /Unsupported AI provider/);
+});
