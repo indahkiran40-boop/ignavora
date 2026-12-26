@@ -24,6 +24,7 @@ export default function TravelTools() {
   const [destination, setDestination] = useState("");
   const [origin, setOrigin] = useState("");
   const [date, setDate] = useState("");
+  const [returnDate, setReturnDate] = useState("");
   const [mode, setMode] = useState("transit");
   const [days, setDays] = useState("7");
   const [daily, setDaily] = useState("1");
@@ -33,7 +34,7 @@ export default function TravelTools() {
   const experienceQueries = { all: "Tourist attractions", culture: "Museums and cultural attractions", nature: "Parks and nature attractions", food: "Local food markets" };
   const dest = destination.trim();
   const from = origin.trim();
-  const goodDate = !date || /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const goodDate = (!date || /^\d{4}-\d{2}-\d{2}$/.test(date)) && (!returnDate || (date && /^\d{4}-\d{2}-\d{2}$/.test(returnDate) && returnDate >= date));
   const mapsSearch = query => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query);
   const directions = "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent(from) + "&destination=" + encodeURIComponent(dest) + "&travelmode=" + mode;
   const validData = days !== "" && daily !== "" && Number.isInteger(Number(days)) && Number(days) >= 1 && Number(days) <= 365 && Number(daily) >= 0.1 && Number(daily) <= 100;
@@ -47,11 +48,13 @@ export default function TravelTools() {
         <label>Destinasi atau alamat<input className={inputClass} maxLength={150} value={destination} onChange={e=>setDestination(e.target.value)} placeholder="Tokyo, Jepang"/></label>
         <label>Kota atau alamat asal<input className={inputClass} maxLength={150} value={origin} onChange={e=>setOrigin(e.target.value)} placeholder="Jakarta, Indonesia"/></label>
         <label>Tanggal berangkat (opsional)<input className={inputClass} type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
+        <label>Tanggal pulang (opsional)<input className={inputClass} type="date" min={date || undefined} value={returnDate} onChange={e=>setReturnDate(e.target.value)} aria-invalid={!goodDate}/></label>
+        {!goodDate && <p role="alert" className="text-sm text-red-700">Tanggal pulang memerlukan tanggal berangkat dan tidak boleh mendahuluinya.</p>}
       </section>
       <div className="mt-8 grid gap-5 md:grid-cols-2">
       {services.map(([id,label,description])=><section key={id} id={id} className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6">
         <h2 className="text-2xl font-bold text-[#0B1426]">{label}</h2><p className="mb-5 mt-2 text-slate-600">{description}</p>
-        {id==="flights" && (from && dest && from.toLowerCase()!==dest.toLowerCase() && goodDate ? <External href={"https://www.google.com/search?q="+encodeURIComponent("flights from "+from+" to "+dest+(date?" "+date:""))}>Cari penerbangan</External> : <p className="text-sm text-slate-600">Masukkan asal dan destinasi yang berbeda.</p>)}
+        {id==="flights" && (from && dest && from.toLowerCase()!==dest.toLowerCase() && goodDate ? <External href={"https://www.google.com/search?q="+encodeURIComponent("flights from "+from+" to "+dest+(date?" departing "+date:"")+(returnDate?" returning "+returnDate:""))}>Cari penerbangan</External> : <p className="text-sm text-slate-600">Masukkan asal dan destinasi yang berbeda serta tanggal yang valid.</p>)}
         {id==="experiences" && <label className="mb-4 block">Jenis aktivitas<select className={inputClass} value={experience} onChange={e=>setExperience(e.target.value)}><option value="all">Semua aktivitas</option><option value="culture">Budaya</option><option value="nature">Alam</option><option value="food">Kuliner</option></select></label>}
         {id==="stays" && <label className="mb-4 block">Jenis penginapan<select className={inputClass} value={stayType} onChange={e=>setStayType(e.target.value)}><option value="Hotels">Hotel</option><option value="Hostels">Hostel</option><option value="Guest houses">Guest house</option><option value="Apartments">Apartemen</option></select></label>}
         {["stays","experiences","maps"].includes(id) && (dest ? <External href={mapsSearch((id==="stays"?stayType+" in ":id==="experiences"?experienceQueries[experience]+" in ":"")+dest)}>{id==="maps"?"Buka peta":id==="stays"?"Cari penginapan":"Cari aktivitas"}</External> : <p className="text-sm text-slate-600">Masukkan destinasi terlebih dahulu.</p>)}
