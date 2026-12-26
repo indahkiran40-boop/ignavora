@@ -6,5 +6,9 @@ body { margin:0; background:#f8fafc; color:#0f172a; font-family:Arial,Helvetica,
 a { transition:color .15s ease,transform .15s ease,background .15s ease; }
 a:hover { color:#d97706; }
 button { cursor:pointer; }
-button,input,select,textarea { outline:none; }
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
