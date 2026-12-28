@@ -156,7 +156,7 @@ async function generateItinerary(input, options = {}) {
   if (!["hybrid", "demo", "openrouter", "gemini"].includes(env.AI_PROVIDER)) throw new Error("Unsupported AI provider");
   if (env.AI_PROVIDER !== "hybrid") return run(input, env.AI_PROVIDER);
   if (env.APP_ENV !== "staging" || env.DB_MODE !== "ephemeral" || env.DATABASE_URL || env.DB_SCHEMA) throw new Error("Hybrid preview restricted to isolated staging");
-  for (const [provider, key] of [["openrouter", "OPENROUTER_API_KEY"], ["gemini", "GEMINI_API_KEY"]]) {
+  for (const [provider, key] of [["openrouter", "OPENROUTER_API_KEY"]]) {
     if (!env[key]) continue;
     try {
       const plan = await run(input, provider);
