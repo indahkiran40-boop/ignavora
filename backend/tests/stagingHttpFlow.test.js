@@ -42,6 +42,8 @@ test("isolated staging HTTP flow: register, login, plan, ownership and admin res
     assert.equal(profile.email,owner.email);
     assert.equal("password_hash" in profile,false);
     await request("/auth/profile",401);
+    await request("/auth/profile",401,undefined,"invalid-token");
+    await request("/plan",401,{destination:"Tokyo",durationDays:2,travelers:1,budget:"Ekonomis",language:"id"},"invalid-token");
     await request("/admin/stats",403,undefined,signedIn.token);
     const body = {destination:"Tokyo",durationDays:2,travelers:1,budget:"Ekonomis",language:"id"};
     const trip = await request("/plan",201,body,signedIn.token);
