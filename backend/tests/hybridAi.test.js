@@ -3,11 +3,11 @@ const assert=require("node:assert/strict");
 const {generateItinerary}=require("../src/services/aiService");
 const input={destination:"Tokyo",durationDays:2,travelers:1};
 const env={AI_PROVIDER:"hybrid",APP_ENV:"staging",DB_MODE:"ephemeral",OPENROUTER_API_KEY:"test",GEMINI_API_KEY:"test"};
-test("hybrid falls back to labeled rules when providers fail",async()=>{const calls=[];const result=await generateItinerary(input,{env,run:async(_,p)=>{calls.push(p);throw Error("unavailable");}});assert.deepEqual(calls,["openrouter","gemini"]);assert.equal(result.generation_source,"rules");assert.equal(result.daily_itinerary.length,2);});
+test("hybrid falls back to labeled rules when providers fail",async()=>{const calls=[];const result=await generateItinerary(input,{env,run:async(_,p)=>{calls.push(p);throw Error("unavailable");}});assert.deepEqual(calls,["openrouter"]);assert.equal(result.generation_source,"rules");assert.equal(result.daily_itinerary.length,2);});
 test("hybrid skips missing keys",async()=>{const result=await generateItinerary(input,{env:{...env,OPENROUTER_API_KEY:"",GEMINI_API_KEY:""},run:async()=>assert.fail("unexpected provider")});assert.equal(result.generation_source,"rules");});
 test("hybrid rejects production and shared database",async()=>{for(const overrides of [{APP_ENV:"production"},{DATABASE_URL:"test"}])await assert.rejects(generateItinerary(input,{env:{...env,...overrides}}),/isolated staging/);});
 
-test("hybrid rejects incomplete provider itinerary even with plausible activities",async()=>{const calls=[];const result=await generateItinerary(input,{env,run:async(_,p)=>{calls.push(p);return {trip_title:"Tokyo",disclaimer:"Estimate",hotel_recommendations:[],daily_itinerary:[1,2].map(day=>({day,activities:[{place_name:"Museum",search_keyword:"Tokyo museum"}]}))};}});assert.deepEqual(calls,["openrouter","gemini"]);assert.equal(result.generation_source,"rules");});
+test("hybrid rejects incomplete provider itinerary even with plausible activities",async()=>{const calls=[];const result=await generateItinerary(input,{env,run:async(_,p)=>{calls.push(p);return {trip_title:"Tokyo",disclaimer:"Estimate",hotel_recommendations:[],daily_itinerary:[1,2].map(day=>({day,activities:[{place_name:"Museum",search_keyword:"Tokyo museum"}]}))};}});assert.deepEqual(calls,["openrouter"]);assert.equal(result.generation_source,"rules");});
 
 test("hybrid rejects whitespace-only required fields but accepts a complete provider plan",async()=>{
   const fixture={trip_title:"Tokyo",destination_summary:"City trip",estimated_total_cost:"Estimate",currency:"JPY",disclaimer:"Estimate",hotel_recommendations:[],daily_itinerary:[1,2].map(day=>({day,theme:"Culture",activities:[{time_slot:"Morning",place_name:"Museum",description:"Visit museum",estimated_cost:"Unknown",transport_tip:"Train",search_keyword:"Tokyo museum"}]}))};
@@ -27,3 +27,5 @@ test("hybrid rejects schema configuration before invoking any provider", async (
 test("unknown provider never invokes a billable fallback", async () => {
   for (const AI_PROVIDER of [undefined, "", "typo"]) await assert.rejects(generateItinerary(input, {env: {...env, AI_PROVIDER}, run: async () => assert.fail("unexpected provider")}), /Unsupported AI provider/);
 });
+
+test("hybrid never invokes Gemini even when only its key is configured", async()=>{const result=await generateItinerary(input,{env:{...env,OPENROUTER_API_KEY:""},run:async()=>assert.fail("billable fallback forbidden")});assert.equal(result.generation_source,"rules");});
