@@ -29,3 +29,13 @@ test("unknown provider never invokes a billable fallback", async () => {
 });
 
 test("hybrid never invokes Gemini even when only its key is configured", async()=>{const result=await generateItinerary(input,{env:{...env,OPENROUTER_API_KEY:""},run:async()=>assert.fail("billable fallback forbidden")});assert.equal(result.generation_source,"rules");});
+
+ test("hybrid rejects unexpected provider fields at root and nested levels", async () => {
+ const fixture={trip_title:"Tokyo",destination_summary:"City trip",estimated_total_cost:"Estimate",currency:"JPY",disclaimer:"Estimate",hotel_recommendations:[],daily_itinerary:[1,2].map(day=>({day,theme:"Culture",activities:[{time_slot:"Morning",place_name:"Museum",description:"Visit museum",estimated_cost:"Unknown",transport_tip:"Train",search_keyword:"Tokyo museum"}]}))};
+ assert.equal((await generateItinerary(input,{env,run:async()=>fixture})).generation_source,"openrouter");
+ for (const target of ["root","nested"]) {
+ const invalid=structuredClone(fixture);
+ if(target==="root") invalid.owner_id="unexpected"; else invalid.daily_itinerary[0].activities[0].url="https://example.test";
+ assert.equal((await generateItinerary(input,{env,run:async()=>invalid})).generation_source,"rules");
+ }
+ });
