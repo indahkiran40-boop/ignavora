@@ -90,7 +90,7 @@ function demoItinerary(input) {
 function validateItinerary(itinerary, input) {
   const schema = JSON.parse(JSON.stringify(responseSchema), (key, value) => key === "type" && typeof value === "string" ? value.toLowerCase() : value);
   function valid(node, value) {
-    if (node.type === "object") return value && typeof value === "object" && !Array.isArray(value) && node.required.every(k => valid(node.properties[k], value[k]));
+    if (node.type === "object") return value && typeof value === "object" && !Array.isArray(value) && node.required.every(k => Object.hasOwn(value, k) && valid(node.properties[k], value[k])) && Object.keys(value).every(k => Object.hasOwn(node.properties, k));
     if (node.type === "array") return Array.isArray(value) && value.length <= 100 && value.every(v => valid(node.items,v));
     if (node.type === "integer") return Number.isInteger(value);
     return typeof value === node.type && (node.type !== "string" || (value.trim().length > 0 && value.length <= 4000));
