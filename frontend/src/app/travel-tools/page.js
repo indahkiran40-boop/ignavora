@@ -38,16 +38,16 @@ export default function TravelTools() {
       try {
         const saved = JSON.parse(localStorage.getItem("ignavora-guide-v1") || "[]");
         if (Array.isArray(saved)) setCompleted(checklist.filter(item => saved.includes(item)));
-      } catch { /* Storage may be unavailable. */ }
+      } catch { setStorageFailed(true); }
       setGuideLoaded(true);
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
-    if (!guideLoaded) return;
+    if (!guideLoaded || storageFailed) return;
     try { localStorage.setItem("ignavora-guide-v1", JSON.stringify(completed)); }
-    catch { window.setTimeout(() => setStorageFailed(true), 0); }
-  }, [completed, guideLoaded]);
+    catch { const timer = window.setTimeout(() => setStorageFailed(true), 0); return () => window.clearTimeout(timer); }
+  }, [completed, guideLoaded, storageFailed]);
   const [reserve, setReserve] = useState("20");
   const [comfort, setComfort] = useState("any");
   const [stayType, setStayType] = useState("Hotels");
