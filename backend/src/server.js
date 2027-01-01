@@ -6,6 +6,13 @@ const apiRoutes = require("./routes/apiRoutes");
 
 const app = express();
 app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Referrer-Policy", "no-referrer");
+  res.set("X-Frame-Options", "DENY");
+  if (req.path.startsWith("/api/")) res.set("Cache-Control", "no-store");
+  next();
+});
 app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:3000" }));
 app.use(express.json({ limit: "1mb" }));
 app.use("/api", apiRoutes);
@@ -51,7 +58,7 @@ async function start() {
     const port = Number(process.env.PORT || 4000);
     app.listen(port, "0.0.0.0", () => console.log(`IGNAVORA API listening on port ${port}`));
   } catch (error) {
-    console.error("Database initialization failed:", error.message);
+    console.error("Application initialization failed");
     process.exit(1);
   }
 }
