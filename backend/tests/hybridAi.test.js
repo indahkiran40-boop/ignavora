@@ -39,3 +39,13 @@ test("hybrid never invokes Gemini even when only its key is configured", async()
  assert.equal((await generateItinerary(input,{env,run:async()=>invalid})).generation_source,"rules");
  }
  });
+
+test("hybrid rejects incorrect day ordering and empty activity lists", async () => {
+  const fixture={trip_title:"Tokyo",destination_summary:"City trip",estimated_total_cost:"Estimate",currency:"JPY",disclaimer:"Estimate",hotel_recommendations:[],daily_itinerary:[1,2].map(day=>({day,theme:"Culture",activities:[{time_slot:"Morning",place_name:"Museum",description:"Visit museum",estimated_cost:"Unknown",transport_tip:"Train",search_keyword:"Tokyo museum"}]}))};
+  for (const mutate of [p=>p.daily_itinerary.reverse(),p=>{p.daily_itinerary[0].activities=[];},p=>{p.daily_itinerary.pop();}]) {
+    const invalid=structuredClone(fixture); mutate(invalid);
+    const result=await generateItinerary(input,{env,run:async()=>invalid});
+    assert.equal(result.generation_source,"rules");
+    assert.match(result.disclaimer,/DEMO NON-AI/);
+  }
+});
