@@ -26,6 +26,9 @@ test("isolated staging HTTP flow: register, login, plan, ownership and admin res
       const headers = { ...(body===undefined ? {} : {"Content-Type":"application/json"}), ...(token ? {Authorization:"Bearer "+token} : {}) };
       const res = await fetch(base+path, { method:body===undefined?"GET":"POST", headers, ...(body===undefined ? {}:{body:JSON.stringify(body)}) });
       assert.equal(res.status,status,path);
+      assert.equal(res.headers.get("cache-control"), "no-store", path);
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff", path);
+      assert.equal(res.headers.get("x-frame-options"), "DENY", path);
       return res.json();
     }
     assert.equal((await request("/ready",200)).status,"ready");
