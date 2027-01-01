@@ -49,3 +49,15 @@ test("hybrid rejects incorrect day ordering and empty activity lists", async () 
     assert.match(result.disclaimer,/DEMO NON-AI/);
   }
 });
+
+test("hybrid rejects excessive activity and hotel counts", async () => {
+  const activity={time_slot:"Morning",place_name:"Museum",description:"Visit",estimated_cost:"Unknown",transport_tip:"Train",search_keyword:"Tokyo museum"};
+  const hotel={name:"Hotel",area:"Tokyo",price_per_night_estimate:"Unknown",why_recommended:"Location",search_keyword:"Tokyo hotel"};
+  const fixture={trip_title:"Tokyo",destination_summary:"City trip",estimated_total_cost:"Estimate",currency:"JPY",disclaimer:"Estimate",hotel_recommendations:[],daily_itinerary:[1,2].map(day=>({day,theme:"Culture",activities:[activity]}))};
+  for(const mutate of [p=>{p.daily_itinerary[0].activities=Array(13).fill(activity);},p=>{p.hotel_recommendations=Array(21).fill(hotel);},p=>{p.destination_summary="x".repeat(4001);}]){
+    const invalid=structuredClone(fixture);mutate(invalid);
+    const result=await generateItinerary(input,{env,run:async()=>invalid});
+    assert.equal(result.generation_source,"rules");
+    assert.match(result.disclaimer,/DEMO NON-AI/);
+  }
+});
