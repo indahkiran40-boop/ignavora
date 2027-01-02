@@ -3,10 +3,10 @@ const jwt = require("jsonwebtoken");
 const { getPool } = require("../config/db");
 
 async function register(req, res) {
-  const name = String(req.body.name || "").trim();
-  const email = String(req.body.email || "").trim().toLowerCase();
-  const password = String(req.body.password || "");
-  if (!name || !email || password.length < 8) {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (!name || name.length > 100 || email.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
     return res.status(400).json({ error: "Nama, email, dan password minimal 8 karakter diperlukan" });
   }
 
@@ -16,9 +16,10 @@ async function register(req, res) {
 
   const passwordHash = await bcrypt.hash(password, 12);
   const result = await pool.query(
-    "INSERT INTO users (name,email,password_hash) VALUES ($1,$2,$3) RETURNING id",
+    "INSERT INTO users (name,email,password_hash) VALUES ($1,$2,$3) ON CONFLICT (email) DO NOTHING RETURNING id",
     [name, email, passwordHash]
   );
+  if (!result.rows.length) return res.status(409).json({ error: "Email sudah terdaftar" });
   const userId = result.rows[0].id;
   const token = jwt.sign(
     { id: userId, name, email, role: "user" },
@@ -29,9 +30,9 @@ async function register(req, res) {
 }
 
 async function login(req, res) {
-  const email = String(req.body.email || "").trim().toLowerCase();
-  const password = String(req.body.password || "");
-  if (!email || !password) return res.status(400).json({ error: "Email dan password diperlukan" });
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (!email || email.length > 150 || !password || Buffer.byteLength(password, "utf8") > 72) return res.status(400).json({ error: "Email dan password diperlukan" });
 
   const pool = getPool();
   const result = await pool.query("SELECT id,name,email,password_hash,role FROM users WHERE email = $1", [email]);
